@@ -9,7 +9,6 @@ RUN pip3 install "websockets<11"
 
 WORKDIR /app
 COPY server.py index.html logo.svg /app/
-COPY lib /app/lib/
 RUN chown -R wtop /app
 
 USER wtop

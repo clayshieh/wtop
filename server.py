@@ -289,7 +289,6 @@ class Sampler:
 
 
 STATIC_WHITELIST = ("index.html", "logo.svg")
-STATIC_TREE = ("lib",)  # whole directory
 GZIP_EXT = {".html", ".js", ".css", ".svg", ".json"}
 
 
@@ -350,10 +349,7 @@ def http_handler(path, headers):
         return _healthz()
     if rel == "":
         rel = "index.html"
-    parts = rel.split("/")
-    if ".." in parts:
-        return _not_found()
-    if rel not in STATIC_WHITELIST and parts[0] not in STATIC_TREE:
+    if rel not in STATIC_WHITELIST or ".." in rel.split("/"):
         return _not_found()
     full = os.path.normpath(os.path.join(APP_DIR, rel))
     if not full.startswith(APP_DIR + os.sep) or not os.path.isfile(full):
