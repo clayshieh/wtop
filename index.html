@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<title>wtop</title>
+<style>
+  :root {
+    --bg: #101014;
+    --panel: #1a1a22;
+    --panel2: #20202c;
+    --border: #2a2a3a;
+    --txt: #d6d6dc;
+    --dim: #7a7a88;
+    --cyan: #33c5ff;
+    --green: #46d67f;
+    --blue: #4d9bff;
+    --orange: #ff9d3c;
+    --red: #ff5a5a;
+    --yellow: #ffcf3c;
+    --purple: #b06bff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
+    font-family: 'JetBrains Mono','DejaVu Sans Mono',monospace; font-size: 13px; overflow: hidden; }
+  .hidden { display: none !important; }
+  #app { display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px; height: 100%; padding: 8px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header h1 { display: flex; align-items: center; gap: 7px; font-size: 15px; margin: 0; color: var(--txt); font-weight: 600; }
+  header h1 .logo { width: 18px; height: 18px; }
+  header h1 .dot { color: var(--cyan); }
+  .hdr-r { display: flex; align-items: center; gap: 10px; }
+  #status { font-size: 12px; color: var(--dim); }
+  #status.ok { color: var(--green); }
+  #status.bad { color: var(--red); }
+  #cfgBtn { background: none; border: 1px solid var(--border); color: var(--dim); font: inherit;
+    font-size: 12px; border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+  #cfgBtn:hover { color: var(--txt); border-color: var(--dim); }
+
+  #cfg { position: fixed; top: 8px; right: 8px; z-index: 10; background: var(--panel2);
+    border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; width: 220px;
+    max-height: calc(100vh - 16px); overflow: auto; box-shadow: 0 8px 24px #000a; }
+  #cfg h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dim);
+    text-transform: uppercase; letter-spacing: .5px; display: flex; justify-content: space-between; align-items: center; }
+  #cfg h3 { margin: 10px 0 3px; font-size: 10px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: .5px; font-weight: 600; }
+  #cfg label { display: flex; align-items: center; gap: 7px; padding: 2px 0; font-size: 12px; cursor: pointer; }
+  #cfg label:hover { color: var(--cyan); }
+  #cfg input { accent-color: var(--cyan); margin: 0; }
+  #cfgClose { background: none; border: 0; color: var(--dim); cursor: pointer; font: inherit; font-size: 12px; }
+  #cfgClose:hover { color: var(--red); }
+
+  #gpus { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+  .panel h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--dim);
+    text-transform: uppercase; letter-spacing: .5px; display: flex; justify-content: space-between; }
+  .panel h2 .val { color: var(--txt); }
+
+  .gpu { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; }
+  .metrics { display: flex; flex-direction: column; gap: 9px; }
+  .metric { display: grid; grid-template-columns: 56px 1fr 60px; align-items: center; gap: 8px; }
+  .metric .label { color: var(--dim); font-size: 11px; }
+  .metric .bar { height: 11px; background: #111; border-radius: 3px; position: relative; overflow: hidden; border: 1px solid #0006; }
+  .metric .bar > i { position: absolute; left: 0; top: 0; bottom: 0; display: block; transition: width .5s; }
+  .metric .num { text-align: right; font-size: 12px; }
+  .spark { display: grid; grid-template-rows: repeat(4, 1fr); gap: 8px; min-width: 0; }
+  .spark .row { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+  .spark .row .cap { color: var(--dim); font-size: 10px; text-align: right; }
+  .spark .row .sparkbox { position: relative; min-width: 0; min-height: 0; height: 100%; }
+  .spark .row .sparkbox canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .gpufoot { grid-column: 1 / -1; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; color: var(--dim); font-size: 11px; }
+  .gpufoot b { color: var(--txt); font-weight: 500; }
+
+  #bottom { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; min-height: 150px; }
+  #procpanel { max-height: 34vh; display: flex; flex-direction: column; }
+  #proctbl { flex: 1; overflow: auto; }
+  .sysrow { display: flex; flex-direction: column; gap: 8px; }
+  .sysrow .big { display: flex; align-items: baseline; gap: 8px; }
+  .sysrow .big .pct { font-size: 22px; font-weight: 600; }
+  .sysrow .big .sub { color: var(--dim); font-size: 11px; }
+  .bar-lg { height: 14px; background: #111; border-radius: 3px; overflow: hidden; border: 1px solid #0006; position: relative; }
+  .bar-lg > i { position: absolute; left: 0; top: 0; bottom: 0; display: block; transition: width .5s; }
+  .sysrow .canvas-wrap { flex: 1; min-height: 60px; position: relative; }
+  .sysrow .canvas-wrap canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  #procpanel h2 { display: flex; }
+  #proctbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #proctbl th { text-align: left; color: var(--dim); font-weight: 500; font-size: 10px; text-transform: uppercase;
+    border-bottom: 1px solid var(--border); padding: 3px 6px; }
+  #proctbl td { padding: 3px 6px; border-bottom: 1px solid #ffffff08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #proctbl tr:hover td { background: #ffffff0a; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cpu-c { color: var(--cyan); }
+  .mem-c { color: var(--orange); }
+  @media (max-width: 900px) { #gpus { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><img class="logo" src="logo.svg" alt=""><span class="dot">&#9632;</span> wtop</h1>
+    <div class="hdr-r">
+      <button id="cfgBtn" title="choose what to display">&#9881; settings</button>
+      <span id="status">connecting...</span>
+    </div>
+  </header>
+
+  <div id="gpus"></div>
+
+  <div id="bottom">
+    <div class="panel" id="cpuPanel">
+      <h2>CPU</h2>
+      <div class="sysrow">
+        <div class="big"><span class="pct" id="cpuPct">0%</span><span class="sub" id="cpuSub">--</span></div>
+        <div class="bar-lg"><i id="cpuBar" style="background:var(--cyan)"></i></div>
+        <div class="canvas-wrap"><canvas id="cpuChart"></canvas></div>
+      </div>
+    </div>
+    <div class="panel" id="memPanel">
+      <h2>MEM</h2>
+      <div class="sysrow">
+        <div class="big"><span class="pct" id="memPct">0%</span><span class="sub" id="memSub">--</span></div>
+        <div class="bar-lg"><i id="memBar" style="background:var(--blue)"></i></div>
+        <div class="canvas-wrap"><canvas id="memChart"></canvas></div>
+      </div>
+    </div>
+    <div class="panel" id="netPanel">
+      <h2>NET <span class="val" id="netNow">--</span></h2>
+      <div class="sysrow">
+        <div class="big"><span class="sub">rx <b class="cpu-c" id="netRx">0</b> &nbsp; tx <b class="mem-c" id="netTx">0</b></span></div>
+        <div class="bar-lg"><i id="netBar" style="background:var(--green)"></i></div>
+        <div class="canvas-wrap"><canvas id="netChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="procpanel">
+    <h2>PROCESSES <span class="val" id="procTop">--</span></h2>
+    <table id="proctbl">
+      <thead><tr><th>PID</th><th>Name</th><th class="num">CPU%</th><th class="num">MEM</th><th>St</th></tr></thead>
+      <tbody id="procb"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="cfg" class="hidden">
+  <h2>settings <button id="cfgClose" title="close">&#10005;</button></h2>
+  <h3>GPU metrics</h3>
+  <label><input type="checkbox" data-cfg="gpu.util"> utilization</label>
+  <label><input type="checkbox" data-cfg="gpu.mem"> memory</label>
+  <label><input type="checkbox" data-cfg="gpu.temp"> temperature</label>
+  <label><input type="checkbox" data-cfg="gpu.power"> power</label>
+  <h3>GPU footer</h3>
+  <label><input type="checkbox" data-cfg="foot.clk"> SM clock</label>
+  <label><input type="checkbox" data-cfg="foot.clkmem"> memory clock</label>
+  <label><input type="checkbox" data-cfg="foot.fan"> fan</label>
+  <label><input type="checkbox" data-cfg="foot.memu"> memory busy</label>
+  <h3>System</h3>
+  <label><input type="checkbox" data-cfg="sys.cpu"> CPU</label>
+  <label><input type="checkbox" data-cfg="sys.mem"> memory</label>
+  <label><input type="checkbox" data-cfg="sys.net"> network</label>
+  <h3>Panels</h3>
+  <label><input type="checkbox" data-cfg="procs"> processes</label>
+</div>
+
+<script>
+const statusEl = document.getElementById('status');
+function setStatus(t, c) { statusEl.textContent = t; statusEl.className = c || ''; }
+const $ = id => document.getElementById(id);
+
+// ---- client-side display config (persisted) ----
+const CFG_DEFAULT = {
+  gpu:   { util: true, mem: true, temp: true, power: true },
+  foot:  { clk: true, clkmem: true, fan: true, memu: true },
+  sys:   { cpu: true, mem: true, net: true },
+  procs: true,
+};
+function loadCfg() {
+  const c = JSON.parse(JSON.stringify(CFG_DEFAULT));
+  try {
+    const s = JSON.parse(localStorage.getItem('wtop.cfg') || '{}');
+    for (const g of ['gpu', 'foot', 'sys'])
+      for (const k in c[g]) if (typeof s[g]?.[k] === 'boolean') c[g][k] = s[g][k];
+    if (typeof s.procs === 'boolean') c.procs = s.procs;
+  } catch (e) { /* fall back to defaults */ }
+  return c;
+}
+let cfg = loadCfg();
+function saveCfg() { try { localStorage.setItem('wtop.cfg', JSON.stringify(cfg)); } catch (e) {} }
+
+const WINDOW = 90; // seconds of history
+const COLORS = {
+  util:  { l: '#33c5ff', b: 'rgba(51,197,255,.25)' },
+  mem:   { l: '#4d9bff', b: 'rgba(77,155,255,.25)' },
+  temp:  { l: '#ff9d3c', b: 'rgba(255,157,60,.25)' },
+  power: { l: '#ffcf3c', b: 'rgba(255,207,60,.25)' },
+  cpu:   { l: '#33c5ff', b: 'rgba(51,197,255,.2)' },
+  net:   { l: '#46d67f', b: 'rgba(70,214,127,.2)' },
+};
+
+// metric definitions drive both the DOM (meters + sparklines) and the updates
+const GPU_METRICS = [
+  { key: 'util',  id: 'Util', cap: 'util', label: 'util',
+    num:    g => Math.round(g.util) + '%',
+    series: g => g.util },
+  { key: 'mem',   id: 'Mem',  cap: 'mem',  label: 'mem',
+    num:    g => fmtMB(g.mem_used),
+    series: g => g.mem_total ? g.mem_used / g.mem_total * 100 : 0 },
+  { key: 'temp',  id: 'Temp', cap: 'temp', label: 'temp',
+    num:    g => Math.round(g.temp) + '\u00B0C',
+    series: g => g.temp },
+  { key: 'power', id: 'Pow',  cap: 'pwr',  label: 'power',
+    num:    g => Math.round(g.power) + 'W',
+    series: g => g.power_limit ? g.power / g.power_limit * 100 : 0 },
+];
+const GPU_FOOT = [
+  { key: 'clk',    id: 'gpuClk',  label: 'SM',  get: g => fmtMHz(g.clk_sm) },
+  { key: 'clkmem', id: 'gpuClkM', label: 'MEM', get: g => fmtMHz(g.clk_mem) },
+  { key: 'fan',    id: 'gpuFan',  label: 'fan', get: g => Math.round(g.fan) + '%' },
+  { key: 'memu',   id: 'gpuMemU', label: 'mem', get: g => Math.round(g.mem_util) + '%' },
+];
+
+function fmtMB(mb)  { return mb >= 1024 ? (mb/1024).toFixed(1)+'G' : Math.round(mb)+'M'; }
+function fmtBps(b)  { if (b >= 1048576) return (b/1048576).toFixed(1)+'MB/s'; if (b >= 1024) return (b/1024).toFixed(0)+'KB/s'; return Math.round(b)+'B/s'; }
+function fmtMHz(m)  { return m >= 1000 ? (m/1000).toFixed(1)+'GHz' : Math.round(m)+'MHz'; }
+
+// ---- dependency-free sparkline renderer (replaces Chart.js) ----
+class Spark {
+  constructor(canvas, color) {
+    this.c = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.l = color.l;
+    this.b = color.b;
+    this.data = [];
+    this.min = 0;
+    this.max = 100;
+  }
+  push(y, yMin, yMax) {
+    this.data.push(y);
+    if (this.data.length > WINDOW) this.data.shift();
+    if (yMin != null) this.min = yMin;
+    if (yMax != null) this.max = yMax;
+  }
+  render() {
+    const { c, ctx } = this;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const n = this.data.length;
+    if (n < 2) return;
+    const span = (this.max - this.min) || 1;
+    const X = i => i / (n - 1) * w;
+    const Y = v => h - 1 - Math.max(0, Math.min(1, (v - this.min) / span)) * (h - 2);
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let i = 0; i < n; i++) ctx.lineTo(X(i), Y(this.data[i]));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fillStyle = this.b;
+    ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) (i ? ctx.lineTo : ctx.moveTo).call(ctx, X(i), Y(this.data[i]));
+    ctx.strokeStyle = this.l;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+// coalesce all redraws into a single animation frame
+const dirty = new Set();
+let frame = 0;
+function requestDraw() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    for (const sp of dirty) sp.render();
+    dirty.clear();
+  });
+}
+function pushSpark(sp, y, visible, yMin = null, yMax = null) {
+  sp.push(y, yMin, yMax);
+  if (visible) { dirty.add(sp); requestDraw(); }
+}
+
+// ---- GPU panels ----
+const gpuWrap = $('gpus');
+const gpus = [];
+for (let i = 0; i < 2; i++) {
+  const el = document.createElement('div');
+  el.className = 'panel gpu';
+  el.innerHTML = `
+    <h2><span>GPU ${i}</span><span class="val" id="gpuName${i}">--</span></h2>
+    <div class="metrics">${GPU_METRICS.map(m => `
+      <div class="metric" data-m="${m.key}">
+        <span class="label">${m.label}</span>
+        <div class="bar"><i id="gpu${m.id}${i}" style="background:${COLORS[m.key].l}"></i></div>
+        <span class="num" id="gpu${m.id}N${i}">--</span>
+      </div>`).join('')}
+    </div>
+    <div class="spark">${GPU_METRICS.map(m => `
+      <div class="row" data-m="${m.key}">
+        <div class="sparkbox"><canvas id="gpu${m.id}S${i}"></canvas></div><span class="cap">${m.cap}</span>
+      </div>`).join('')}
+    </div>
+    <div class="gpufoot">${GPU_FOOT.map(f => `
+      <span data-f="${f.key}">${f.label} <b id="${f.id}${i}">--</b></span>`).join('')}
+    </div>`;
+  gpuWrap.appendChild(el);
+  gpus.push(Object.fromEntries(GPU_METRICS.map(m =>
+    [m.key, new Spark(el.querySelector('#gpu' + m.id + 'S' + i), COLORS[m.key])]
+  )));
+}
+
+// ---- system charts ----
+const cpuChart = new Spark($('cpuChart'),  COLORS.cpu);
+const netChart = new Spark($('netChart'), COLORS.net);
+const sysCharts = { cpu: cpuChart, net: netChart,
+  mem: new Spark($('memChart'), { l: '#4d9bff', b: 'rgba(77,155,255,.2)' }) };
+
+// ---- config application ----
+const NARROW = matchMedia('(max-width: 900px)');
+function applyCfg() {
+  document.querySelectorAll('[data-m]').forEach(e =>
+    e.classList.toggle('hidden', !cfg.gpu[e.dataset.m]));
+  document.querySelectorAll('.gpufoot [data-f]').forEach(e =>
+    e.classList.toggle('hidden', !cfg.foot[e.dataset.f]));
+  const nvis = GPU_METRICS.filter(m => cfg.gpu[m.key]).length;
+  document.querySelectorAll('.spark').forEach(s =>
+    s.style.gridTemplateRows = nvis ? `repeat(${nvis}, 1fr)` : 'none');
+  $('cpuPanel').classList.toggle('hidden', !cfg.sys.cpu);
+  $('memPanel').classList.toggle('hidden', !cfg.sys.mem);
+  $('netPanel').classList.toggle('hidden', !cfg.sys.net);
+  const vis = ['cpu', 'mem', 'net'].filter(k => cfg.sys[k]);
+  const bottom = $('bottom');
+  if (vis.length) {
+    bottom.classList.remove('hidden');
+    bottom.style.gridTemplateColumns = `repeat(${NARROW.matches ? 1 : vis.length}, 1fr)`;
+  } else bottom.classList.add('hidden');
+  $('procpanel').classList.toggle('hidden', !cfg.procs);
+}
+if (NARROW.addEventListener) NARROW.addEventListener('change', applyCfg);
+
+const cfgEl = $('cfg');
+const cfgPathGet = p => p.reduce((o, k) => o?.[k], cfg);
+const cfgPathSet = (p, v) => { const last = p.pop(); p.reduce((o, k) => o[k], cfg)[last] = v; };
+cfgEl.querySelectorAll('input[type=checkbox]').forEach(cb => {
+  const path = cb.dataset.cfg.split('.');
+  cb.checked = !!cfgPathGet(path);
+  cb.addEventListener('change', () => { cfgPathSet([...path], cb.checked); saveCfg(); applyCfg(); });
+});
+$('cfgBtn').addEventListener('click', () => cfgEl.classList.toggle('hidden'));
+$('cfgClose').addEventListener('click', () => cfgEl.classList.add('hidden'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cfgEl.classList.add('hidden'); });
+applyCfg();
+
+function setBar(id, pct) {
+  const e = $(id);
+  if (e) e.style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+
+function updateGpu(i, g) {
+  $('gpuName'+i).textContent = g.name;
+  for (const m of GPU_METRICS) {
+    setBar('gpu' + m.id + i, m.series(g));
+    $('gpu' + m.id + 'N' + i).textContent = m.num(g);
+    pushSpark(gpus[i][m.key], m.series(g), cfg.gpu[m.key], 0, 100);
+  }
+  for (const f of GPU_FOOT) $(f.id + i).textContent = f.get(g);
+}
+
+function updateSys(s) {
+  if (cfg.sys.cpu) {
+    $('cpuPct').textContent = Math.round(s.cpu)+'%';
+    $('cpuBar').style.width = s.cpu+'%';
+    pushSpark(cpuChart, s.cpu, true, 0, 100);
+  }
+  if (cfg.sys.mem) {
+    const memPct = s.mem.total ? (s.mem.used/s.mem.total*100) : 0;
+    $('memPct').textContent = Math.round(memPct)+'%';
+    $('memSub').textContent = fmtMB(s.mem.used)+' / '+fmtMB(s.mem.total);
+    $('memBar').style.width = memPct+'%';
+    pushSpark(sysCharts.mem, memPct, true, 0, 100);
+  }
+  if (cfg.sys.net) {
+    const rx = s.net.rx_bps, tx = s.net.tx_bps;
+    $('netRx').textContent = fmtBps(rx);
+    $('netTx').textContent = fmtBps(tx);
+    const netMax = Math.max(1, rx, tx);
+    $('netNow').textContent = fmtBps(rx+tx)+'/s';
+    $('netBar').style.width = (Math.max(rx,tx)/netMax*100)+'%';
+    pushSpark(netChart, rx, true, 0, Math.max(1e6, rx*1.2));
+  }
+}
+
+function updateProcs(procs) {
+  if (!cfg.procs) return;
+  const top = procs && procs[0] ? procs[0].name+' '+procs[0].cpu+'%' : '--';
+  $('procTop').textContent = top;
+  const tb = $('procb');
+  tb.textContent = '';
+  for (const p of procs || []) {
+    const tr = document.createElement('tr');
+    const t1 = document.createElement('td'); t1.textContent = p.pid;
+    const t2 = document.createElement('td'); t2.textContent = p.name; // untrusted: never innerHTML
+    const t3 = document.createElement('td'); t3.className = 'num' + (p.cpu > 1 ? ' cpu-c' : ''); t3.textContent = p.cpu;
+    const t4 = document.createElement('td'); t4.className = 'num mem-c'; t4.textContent = p.mem_mb;
+    const t5 = document.createElement('td'); t5.textContent = p.state;
+    tr.append(t1, t2, t3, t4, t5);
+    tb.appendChild(tr);
+  }
+}
+
+let ws, reconnect = 0, lastMsg = 0;
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/`);
+  ws.onopen = () => { reconnect = 0; setStatus('connected','ok'); };
+  ws.onmessage = (ev) => {
+    lastMsg = Date.now();
+    setStatus('connected','ok');
+    let s; try { s = JSON.parse(ev.data); } catch(e){ return; }
+    if (s.gpus) s.gpus.forEach((g,i) => updateGpu(i, g));
+    updateSys(s);
+    updateProcs(s.procs);
+  };
+  ws.onclose = () => { setStatus('disconnected','bad'); setTimeout(connect, Math.min(5000, 500*(2**reconnect++)) * (0.5 + Math.random()*0.5)); };
+  ws.onerror = () => ws.close();
+}
+connect();
+// watchdog: socket is open but no data for 6s (sampler stuck) -> say so
+setInterval(() => {
+  if (ws && ws.readyState === WebSocket.OPEN && lastMsg && Date.now() - lastMsg > 6000) setStatus('no data','bad');
+}, 2000);
+// tab was hidden and the socket died while asleep: reconnect without waiting out the backoff
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ws && (ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING)) connect();
+});
+</script>
+</body>
+</html>

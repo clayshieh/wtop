@@ -1,0 +1,21 @@
+services:
+  wtop:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # Share the host PID namespace so the process table lists real host processes
+    pid: "host"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    # Give the container access to all GPUs
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
