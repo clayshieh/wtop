@@ -150,21 +150,23 @@ def read_meminfo():
     }
 
 
-NET_IFACES_RE = re.compile(r"^\s*(\S+):(\d+)(?:\s+(\d+)){6}\s+(\d+)(?:\s+(\d+)){6}")
-
-
 def read_net():
     rx = tx = 0
     with open("/proc/net/dev") as f:
         for line in f.readlines()[2:]:
-            m = NET_IFACES_RE.match(line)
-            if not m:
+            name, sep, data = line.partition(":")
+            if not sep or name.strip() == "lo":
                 continue
-            name = m.group(1)
-            if name == "lo":
+            # receive: bytes packets errs drop fifo frame compressed multicast
+            # transmit: bytes packets errs drop fifo colls carrier compressed
+            fields = data.split()
+            if len(fields) < 16:
                 continue
-            rx += int(m.group(2))
-            tx += int(m.group(4))
+            try:
+                rx += int(fields[0])
+                tx += int(fields[8])
+            except ValueError:
+                continue
     return rx, tx
 
 
@@ -176,13 +178,15 @@ class NetState:
 
     def update(self, rx, tx):
         now = time.monotonic()
-        dt = max(1e-6, now - self._t) if self._t else 0.0
-        self._t = now
-        if dt < 0.1:
-            # avoid huge jumps on the first sample
+        if not self._t:
+            # first sample establishes the baseline; no rate yet
+            self._t = now
+            self._last_rx, self._last_tx = rx, tx
             return 0.0, 0.0
-        rxps = max(0.0, (rx - self._last_rx) / dt)
-        txps = max(0.0, (tx - self._last_tx) / dt)
+        dt = max(1e-6, now - self._t)
+        rxps = max(0.0, (rx - self._last_rx) / dt) if rx >= self._last_rx else 0.0
+        txps = max(0.0, (tx - self._last_tx) / dt) if tx >= self._last_tx else 0.0
+        self._t = now
         self._last_rx, self._last_tx = rx, tx
         return rxps, txps
 

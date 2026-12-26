@@ -1,14 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#101014"/>
-  <rect x="1" y="1" width="62" height="62" fill="none" stroke="#2a2a3a" stroke-width="2"/>
-  <!-- toy top: knob, stem, bulbous body tapering to a point, painted band -->
-  <rect x="27" y="6" width="10" height="8" rx="4" fill="#33c5ff"/>
-  <rect x="29" y="13" width="6" height="7" fill="#33c5ff"/>
-  <path d="M 22 19
-           C 13 24 11 34 17 42
-           C 22 48 27 51 32 57
-           C 37 51 42 48 47 42
-           C 53 34 51 24 42 19
-           Z" fill="#33c5ff"/>
-  <path d="M 14 35 Q 32 40 50 35" fill="none" stroke="#101014" stroke-width="3" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#1d2434"/>
+      <stop offset="1" stop-color="#0b0e15"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#a5f3fc"/>
+      <stop offset=".45" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <ellipse cx="32" cy="38" rx="24" ry="22" fill="url(#halo)"/>
+  <!-- spinning top: knob, stem, bulbous body tapering to a point, painted band -->
+  <circle cx="32" cy="9" r="4" fill="url(#body)"/>
+  <rect x="29.5" y="12" width="5" height="7" rx="2.5" fill="url(#body)"/>
+  <path d="M32 18.5 C43.5 18.5 51.5 26.5 51.5 35.5 C51.5 45 40 51.5 32 58 C24 51.5 12.5 45 12.5 35.5 C12.5 26.5 20.5 18.5 32 18.5 Z" fill="url(#body)"/>
+  <path d="M15.5 31.5 C23.5 34.4 40.5 34.4 48.5 31.5 C47.7 34.1 46.9 36.6 46 39 C38 42 26 42 18 39 C17.1 36.6 16.3 34.1 15.5 31.5 Z" fill="#0b0e15" fill-opacity=".92"/>
+  <ellipse cx="24.5" cy="26" rx="6" ry="2.6" fill="#ffffff" fill-opacity=".5" transform="rotate(-24 24.5 26)"/>
 </svg>
