@@ -294,6 +294,7 @@
   <label class="sw"><input type="checkbox" data-cfg="foot.clkmem"><span class="track"></span><span class="lbl">Memory clock</span></label>
   <label class="sw"><input type="checkbox" data-cfg="foot.fan"><span class="track"></span><span class="lbl">Fan</span></label>
   <label class="sw"><input type="checkbox" data-cfg="foot.memu"><span class="track"></span><span class="lbl">Memory busy</span></label>
+  <label class="sw"><input type="checkbox" data-cfg="foot.pcie"><span class="track"></span><span class="lbl">PCIe link</span></label>
   <h3>System</h3>
   <label class="sw"><input type="checkbox" data-cfg="sys.cpu"><span class="track"></span><span class="lbl">CPU</span></label>
   <label class="sw"><input type="checkbox" data-cfg="sys.mem"><span class="track"></span><span class="lbl">Memory</span></label>
@@ -314,7 +315,7 @@ function setStatus(t, cls) {
 // ---- client-side display config (persisted) ----
 const CFG_DEFAULT = {
   gpu:   { util: true, mem: true, temp: true, power: true },
-  foot:  { clk: true, clkmem: true, fan: true, memu: true },
+  foot:  { clk: true, clkmem: true, fan: true, memu: true, pcie: true },
   sys:   { cpu: true, mem: true, net: true },
   procs: true,
 };
@@ -365,11 +366,19 @@ const GPU_FOOT = [
   { key: 'clkmem', label: 'MEM',     get: g => fmtMHz(g.clk_mem) },
   { key: 'fan',    label: 'fan',     get: g => Math.round(g.fan) + '%' },
   { key: 'memu',   label: 'mem busy', get: g => Math.round(g.mem_util) + '%' },
+  { key: 'pcie',   label: 'PCIe',     get: g => fmtPcie(g) },
 ];
 
 function fmtMB(mb)  { return mb >= 1024 ? (mb/1024).toFixed(1)+'G' : Math.round(mb)+'M'; }
 function fmtBps(b)  { if (b >= 1048576) return (b/1048576).toFixed(1)+'MB/s'; if (b >= 1024) return (b/1024).toFixed(0)+'KB/s'; return Math.round(b)+'B/s'; }
 function fmtMHz(m)  { return m >= 1000 ? (m/1000).toFixed(1)+'GHz' : Math.round(m)+'MHz'; }
+function fmtPcie(g) {
+  if (!g.pcie_gen || !g.pcie_width) return '\u2013';
+  const cur = `Gen ${g.pcie_gen} x${g.pcie_width}`;
+  const max = g.pcie_gen_max && g.pcie_width_max
+    ? `Gen ${g.pcie_gen_max} x${g.pcie_width_max}` : '';
+  return max && max !== cur ? `${cur} / max ${max}` : cur;
+}
 
 // ---- dependency-free sparkline renderer ----
 const allSparks = new Set();

@@ -48,7 +48,9 @@ NVIDIA_FIELDS = (
     "index,name,utilization.gpu,utilization.memory,"
     "memory.total,memory.used,memory.free,"
     "temperature.gpu,power.draw,power.limit,"
-    "clocks.sm,clocks.mem,fan.speed"
+    "clocks.sm,clocks.mem,fan.speed,"
+    "pcie.link.gen.current,pcie.link.gen.max,"
+    "pcie.link.width.current,pcie.link.width.max"
 )
 MAX_PROCS = 20
 
@@ -75,7 +77,7 @@ def read_nvidia_gpus():
         return out
     for line in r.stdout.strip().splitlines():
         p = [x.strip() for x in line.split(",")]
-        if len(p) < 13:
+        if len(p) < 17:
             continue
         try:
             idx = int(p[0])
@@ -95,6 +97,10 @@ def read_nvidia_gpus():
             "clk_sm": fnum(p[10]) or 0.0,
             "clk_mem": fnum(p[11]) or 0.0,
             "fan": fnum(p[12]) or 0.0,
+            "pcie_gen": int(fnum(p[13]) or 0),
+            "pcie_gen_max": int(fnum(p[14]) or 0),
+            "pcie_width": int(fnum(p[15]) or 0),
+            "pcie_width_max": int(fnum(p[16]) or 0),
         })
     return out
 
