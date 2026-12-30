@@ -10,13 +10,15 @@ Runs as a Docker container, samples `nvidia-smi` and `/proc` at 1 Hz, and pushes
 
 | Panel | Source | Metrics |
 |-------|--------|---------|
-| GPU (×N) | `nvidia-smi` | utilization, memory, temperature, power draw, SM/MEM clock, fan, memory busy |
+| GPU (×N) | `nvidia-smi` | utilization, memory used/total, temperature, power draw/limit, SM/MEM clock, fan, memory busy, PCIe link generation/width (current and max) |
 | CPU | `/proc/stat` | aggregate % since last tick |
 | Memory | `/proc/meminfo` | used / total, buffers, cached, swap |
-| Network | `/proc/net/dev` | aggregate RX/TX bytes-per-second |
+| Network | `/proc/net/dev` | aggregate RX/TX bytes-per-second across non-loopback interfaces |
 | Processes | `/proc/<pid>/stat` | top 20 by CPU, then memory; PID, name, CPU%, RSS, state |
 
-Each metric also renders a 90-second sparkline history. All panels are toggleable from the in-page settings gear (persisted in `localStorage`).
+Each metric also renders a 90-second sparkline history. GPU metrics, GPU footer details (clocks, fan, memory busy, PCIe link), system panels, and the process table are toggleable from the in-page settings gear (persisted in `localStorage`).
+
+PCIe info shows both the current and maximum negotiated link (e.g. `Gen 1 x16 / max Gen 3 x16`). GPUs commonly drop to Gen 1 while idle and retrain to their maximum generation under load, so a Gen 1 reading on an idle host is normally expected.
 
 ## Quick start
 
@@ -35,7 +37,7 @@ pip install "websockets<11"
 PORT=8080 HOST=0.0.0.0 python3 server.py
 ```
 
-The process table lists the *host's* processes only when the container shares its PID namespace (`pid: "host"` in `docker-compose.yml`). Without that you'll see only the container's own processes.
+The process table lists the *host's* processes only when the container shares its PID namespace (`pid: "host"` in `docker-compose.yml`). Without that you'll see only the container's own processes. Network counters likewise reflect the network namespace the server runs in — inside the default Docker bridge network that is the container's own `eth0`, not the host's physical interfaces.
 
 ## Environment variables
 
@@ -91,4 +93,5 @@ index.html        # single-page dashboard (HTML + CSS + vanilla JS, no build ste
 logo.svg          # favicon / header logo
 Dockerfile        # nvidia/cuda base, Python 3, non-root
 docker-compose.yml
+docs/screenshot.png # dashboard screenshot used in this README
 ```
