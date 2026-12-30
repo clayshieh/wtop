@@ -95,3 +95,7 @@ Dockerfile        # nvidia/cuda base, Python 3, non-root
 docker-compose.yml
 docs/screenshot.png # dashboard screenshot used in this README
 ```
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
